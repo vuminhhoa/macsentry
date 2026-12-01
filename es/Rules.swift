@@ -40,8 +40,10 @@ let rules: [Rule] = [
          #"defaults\s+write\b.*loginwindow\b.*(LoginHook|LogoutHook|autoLoginUser)|systemsetup\b.*-setremotelogin\s+on|kickstart\b.*-activate|launchctl\s+(load|enable|bootstrap)\b.*screensharing|(^|/)security\s+authorizationdb\s+write"#),
     rule("🎣 Hộp thoại giả hỏi mật khẩu (osascript)", .alert, ["osascript"],
          #"(hidden answer|password)"#),
+    // Needle phải có mặt trong MỌI chuỗi khớp regex: `\s*` cho phép nhiều dấu cách hay tab giữa | và sh,
+    // nên needle kiểu "| sh" để lọt "curl x |  sh". Chỉ curl/wget luôn có mặt.
     rule("📥 Tải script từ Internet rồi chạy ngay", .info, shells,
-         #"(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b|\$\((curl|wget)\b"#, needles: ["| sh", "|sh", "| bash", "|bash", "| zsh", "|zsh", "| sudo", "|sudo", "$(curl", "$(wget"]),
+         #"(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b|\$\((curl|wget)\b"#, needles: ["curl", "wget"]),
     rule("🏷 Gỡ cờ quarantine (bỏ qua kiểm tra Gatekeeper)", .info, ["xattr"],
          #"-(d|c|rd|dr)\b.*com\.apple\.quarantine|(^|/)xattr\s+-c\b"#),
 ]
@@ -94,8 +96,13 @@ struct MultiMatcher {
     }
 }
 
-// Thêm biến thể "\/" cho chuỗi có "/" phòng khi JSON escape dấu gạch chéo (vd "\/dev\/tcp\/")
-let needleMatcher = MultiMatcher(Array(Set(rules.flatMap(\.needles).flatMap { [$0, $0.replacingOccurrences(of: "/", with: "\\/")] })))
+// Thêm biến thể "\/" cho chuỗi có "/" phòng khi JSON escape dấu gạch chéo (vd "\/dev\/tcp\/").
+// Ký tự ASCII in được cũng có thể bị viết dạng \u0020–\u007e (JSON cho phép) → khi đó không needle nào khớp byte thô:
+// dòng có các chuỗi này luôn đi đường parse JSON. Không gồm \u000x/\u001x (ký tự điều khiển, không có trong needle)
+// và \u00a0 trở lên (ngoài ASCII), nên đường nhanh vẫn giữ cho dòng có đường dẫn tiếng Việt.
+let asciiEscapes = (2...7).map { "\\u00\($0)" }
+let needleMatcher = MultiMatcher(Array(Set(rules.flatMap(\.needles).flatMap { [$0, $0.replacingOccurrences(of: "/", with: "\\/")] }
+                                           + asciiEscapes)))
 let execMarker = Array(#"{"exec":"#.utf8)
 /// Dòng exec không chứa chuỗi bắt buộc của quy tắc nào → bỏ qua, không cần parse JSON (đa số sự kiện)
 func execIrrelevant(_ hay: UnsafeRawBufferPointer) -> Bool {
