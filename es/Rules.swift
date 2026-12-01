@@ -96,13 +96,21 @@ struct MultiMatcher {
     }
 }
 
+// Needle so với byte JSON thô, nên phải ở dạng đã escape: trong nội dung, `\` thành `\\` và `"` thành `\"`.
+// Riêng `"` ở CUỐI needle là dấu đóng chuỗi JSON (vd `nc"`), không bao giờ bị escape → giữ nguyên.
 // Thêm biến thể "\/" cho chuỗi có "/" phòng khi JSON escape dấu gạch chéo (vd "\/dev\/tcp\/").
+func jsonForms(_ needle: String) -> [String] {
+    let closes = needle.hasSuffix("\"")
+    let body = closes ? String(needle.dropLast()) : needle
+    let escaped = body.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        + (closes ? "\"" : "")
+    return [escaped, escaped.replacingOccurrences(of: "/", with: "\\/")]
+}
 // Ký tự ASCII in được cũng có thể bị viết dạng \u0020–\u007e (JSON cho phép) → khi đó không needle nào khớp byte thô:
 // dòng có các chuỗi này luôn đi đường parse JSON. Không gồm \u000x/\u001x (ký tự điều khiển, không có trong needle)
 // và \u00a0 trở lên (ngoài ASCII), nên đường nhanh vẫn giữ cho dòng có đường dẫn tiếng Việt.
 let asciiEscapes = (2...7).map { "\\u00\($0)" }
-let needleMatcher = MultiMatcher(Array(Set(rules.flatMap(\.needles).flatMap { [$0, $0.replacingOccurrences(of: "/", with: "\\/")] }
-                                           + asciiEscapes)))
+let needleMatcher = MultiMatcher(Array(Set(rules.flatMap(\.needles).flatMap(jsonForms) + asciiEscapes)))
 let execMarker = Array(#"{"exec":"#.utf8)
 /// Dòng exec không chứa chuỗi bắt buộc của quy tắc nào → bỏ qua, không cần parse JSON (đa số sự kiện)
 func execIrrelevant(_ hay: UnsafeRawBufferPointer) -> Bool {

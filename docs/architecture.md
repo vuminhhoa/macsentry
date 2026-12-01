@@ -29,7 +29,9 @@ the Security framework instead of `codesign`, IOKit instead of `ioreg`/`pmset`, 
 
 All checks run serially on one dispatch queue, so state needs no locks. State lives in `/var/db/macsentry`
 (mode 0700). `diffState` compares a new list with the stored one; the first run only records a baseline, so
-installing MacSentry does not flood you with alerts about what was already there.
+installing MacSentry does not flood you with alerts about what was already there. After a restart, the same diff
+reports what changed while the daemon was down, but only the net change: a file that went A → B → A in that time
+shows nothing. MacSentry reports current state, not an audit trail of every intermediate change.
 
 ### `macsentry-es`: Endpoint Security helper
 

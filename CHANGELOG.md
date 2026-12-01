@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `curl … |  sh` (two spaces) or a tab skipped the rule; its needles are now `curl` and `wget`. Lines containing a
   JSON escape of a printable ASCII character (` `–`~`) now always take the JSON path, since no needle
   can match the raw bytes of an escaped character.
+- Prefilter needles are now matched in their JSON-escaped form (`\\` for a backslash, `\"` for a quote inside
+  the text), so a future rule whose needle contains either character cannot silently skip matching lines.
+  `tests/run.sh` checks every needle against lines produced by a real JSON serializer, and runs in CI.
 - `daemon/install.sh` validates the Telegram token, chat ID and heartbeat URL before writing a new
   `/etc/macsentry.conf`, not only before the `sed` that fills an existing one. A value with a newline, for
   example in the user's `telegram.json`, could add lines such as `ES_EXEC=0` to the root-owned config. With
