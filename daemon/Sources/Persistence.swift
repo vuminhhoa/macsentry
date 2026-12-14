@@ -170,7 +170,7 @@ func checkPersistence() {
 
     let apps = glob(["/Applications/*.app", "/Users/*/Applications/*.app"])
     let dapp = diffState("apps", apps, nonempty: true)
-    for a in dapp.added { info("📦 App mới được cài: \(a)\nChữ ký: \(signerBounded(a))") }
+    for a in dapp.added { info("📦 App mới được cài: \(a)\nChữ ký: \(signer(a))") }
     for a in dapp.removed { info("📦 App bị gỡ: \(a)") }
 }
 
@@ -240,8 +240,9 @@ func checkDaemonIntegrity() {
         var st = stat()
         let key = stat(prog, &st) == 0 ? "\(st.st_ctimespec.tv_sec) \(st.st_size)" : ""
         if !key.isEmpty, readText(sf + ".key") == key, exists(sf) { continue }
-        writeText(sf + ".key", key)
         let sig = signer(prog)
+        if sig == signerBusy { continue }   // còn kiểm tra khác chưa xong → lượt sau thử lại
+        writeText(sf + ".key", key)
         if let old = readText(sf), !old.isEmpty, old != sig {
             alert("☠️ File chạy của dịch vụ \(label) đổi CHỮ KÝ\nFile: \(prog)\nTrước: \(old)\nBây giờ: \(sig)\n(cập nhật hợp lệ thường giữ nguyên nhà phát hành — đổi nhà phát hành / mất chữ ký là dấu hiệu bị tráo file)")
         }

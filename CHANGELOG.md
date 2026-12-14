@@ -9,6 +9,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- Every code signature check in the daemon now goes through one helper that is safe for paths a user controls.
+  The checks of a running process's executable (remote access and port alerts), of new items in
+  `/Library/PrivilegedHelperTools` and other persistence folders, and of LaunchDaemon programs still called the
+  Security framework without a time limit, so a FIFO or a file swapped for one could hang the daemon's queue. The
+  helper opens the path non-blocking and checks the descriptor itself: FIFOs, devices and sockets (also behind a
+  symlink) are reported as unverified at once, without starting a thread. A single file is then checked through
+  `/dev/fd`, so the framework reads exactly the file that was checked and a swap of the path no longer matters.
+  App bundles must be read by path: the folders the framework reads are scanned for FIFOs first, and the check
+  runs on its own thread for at most 10 seconds. A check that timed out used to leave its thread blocked until
+  someone opened the FIFO; the daemon now opens such FIFOs for writing and closes them, so the thread ends, and
+  at most four checks can run at once.
+- Code signatures are now validated (`SecStaticCodeCheckValidity`, without hashing every resource of a bundle).
+  The daemon only read the signing information, which the framework does not verify, so a modified copy of an
+  Apple binary that kept Apple's signature block was reported as "Apple". It is now reported as an invalid
+  signature, as is any other file `codesign --verify` rejects; the first check after updating can therefore report
+  a LaunchDaemon program whose signature was already broken. `tests/run.sh` covers FIFOs, symlinks swapped to a
+  FIFO, bundles containing a FIFO, a swap after the scan, the thread limit, and signed and modified binaries, and
+  fails if code outside `daemon/Sources/Signature.swift` calls the framework.
 - The Endpoint Security helper's raw-byte prefilter no longer drops commands that its rules would match. The
   "download and run" rule used needles such as `| sh`, while its pattern allows any whitespace after the pipe, so
   `curl … |  sh` (two spaces) or a tab skipped the rule; its needles are now `curl` and `wget`. Lines containing a

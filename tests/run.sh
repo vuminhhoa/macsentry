@@ -5,3 +5,12 @@ cd "$(dirname "$0")/.."
 mkdir -p build/tests
 swiftc -Onone -o build/tests/es_prefilter es/Rules.swift tests/es_prefilter/main.swift
 build/tests/es_prefilter
+
+# Chữ ký số: chỉ daemon/Sources/Signature.swift được gọi Security framework theo đường dẫn, và chỉ test được gọi
+# thẳng signerBounded — mọi chỗ khác phải qua signer (bỏ FIFO trước, có giới hạn thời gian)
+if grep -rnE 'SecStaticCode|SecCodeCopy|signerBounded\(' daemon/Sources shared | grep -v '^daemon/Sources/Signature.swift:'; then
+  echo "FAIL: kiểm chữ ký ngoài signer() (daemon/Sources/Signature.swift)"
+  exit 1
+fi
+swiftc -Onone -o build/tests/signer daemon/Sources/Signature.swift tests/signer/main.swift
+build/tests/signer

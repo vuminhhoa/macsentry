@@ -1,42 +1,8 @@
 import Foundation
-import Security
 
 // MARK: - Chi tiết giúp phân biệt cảnh báo thật / giả: chữ ký số, tiến trình, IP, máy chủ tin cậy
 
-/// Chữ ký số của file thực thi / app (Security framework, không fork `codesign`)
-func signer(_ path: String?) -> String {
-    guard let path, !path.isEmpty, exists(path) else { return "? (không tìm thấy file)" }
-    // Chỉ file thường / bundle: đường dẫn lấy từ plist của user có thể là FIFO hay thiết bị (mở ra có thể treo daemon)
-    var st = stat()
-    guard stat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG || (st.st_mode & S_IFMT) == S_IFDIR else { return "? (không phải file thường)" }
-    var code: SecStaticCode?
-    guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: path) as CFURL, [], &code) == errSecSuccess, let code else { return "?" }
-    var info: CFDictionary?
-    guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-          let d = info as? [String: Any] else { return "?" }
-    guard d[kSecCodeInfoIdentifier as String] != nil else { return "⚠️ KHÔNG có chữ ký số" }
-    let team = d[kSecCodeInfoTeamIdentifier as String] as? String
-    guard let leaf = (d[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first,
-          let auth = SecCertificateCopySubjectSummary(leaf) as String? else { return "⚠️ ký ad-hoc (không rõ nhà phát hành)" }
-    if auth == "Software Signing" || auth == "macOS Software Signing" { return "✅ Apple (thành phần hệ thống)" }
-    if let team, !auth.contains("(\(team))") { return "\(auth) (Team \(team))" }
-    return auth
-}
-
-/// `signer` cho đường dẫn user kiểm soát được (lấy từ LaunchAgent / app của user): bước stat ở trên không nguyên tử,
-/// user có thể tráo file thường thành FIFO trước khi Security framework mở lại → treo. Kiểm tra trên luồng riêng,
-/// quá hạn thì bỏ để không chặn hàng đợi chính (luồng bị treo tự kết thúc khi FIFO được mở phía bên kia).
-func signerBounded(_ path: String?, timeout: TimeInterval = 10) -> String {
-    final class Box: @unchecked Sendable { let lock = NSLock(); var value: String? }
-    let box = Box(), done = DispatchSemaphore(value: 0)
-    DispatchQueue.global(qos: .utility).async {
-        let s = signer(path)
-        box.lock.withLock { box.value = s }
-        done.signal()
-    }
-    guard done.wait(timeout: .now() + timeout) == .success else { return "? (hết thời gian kiểm tra chữ ký)" }
-    return box.lock.withLock { box.value } ?? "?"
-}
+// Chữ ký số: `signer` trong Signature.swift
 
 /// Mô tả tiến trình: dòng lệnh, user, thời điểm chạy, chuỗi tiến trình cha, chữ ký số
 func procDetail(_ pid: Int32) -> String {

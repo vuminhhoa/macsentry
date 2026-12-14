@@ -74,7 +74,8 @@ daemon/
     main.swift                startup, shutdown, fallback timer, --check mode
     Events.swift              event sources: FSEvents, IOKit, DiskArbitration, SCDynamicStore, spool
     Core.swift                configuration, log, Telegram, state (diff, hash, tail), throttling
-    Detail.swift              code signatures, process details, whois, trusted hosts
+    Detail.swift              process details, whois, trusted hosts
+    Signature.swift           code signatures (the only Security framework path; safe for user-controlled paths)
     Network.swift             TCP sockets via libproc, netstat, utmpx
     Remote, System, Persistence, Posture, Wazuh, Agents, Hardware, Auth, Report
   install.sh, uninstall.sh
