@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
 ### Security
 
 - Every code signature check in the daemon now goes through one helper that is safe for paths a user controls.
@@ -124,7 +126,8 @@ First public release.
 - The daemon masks Telegram bot tokens and secret values (`TOKEN=`, `PASSWORD:`...) in everything it writes to
   its world-readable log and sends to Telegram, including process command lines.
 
-[Unreleased]: https://github.com/vuminhhoa/macsentry/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/vuminhhoa/macsentry/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/vuminhhoa/macsentry/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/vuminhhoa/macsentry/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/vuminhhoa/macsentry/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/vuminhhoa/macsentry/releases/tag/v1.0.0
