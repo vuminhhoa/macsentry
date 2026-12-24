@@ -68,7 +68,7 @@ func startEventSources() {
                 sleptAt = nil
                 info("☀️ Máy thức dậy\nLúc: \(nowStr())\(slept)")
                 // Thức dậy: mạng / USB / nguồn có thể đã đổi trong lúc ngủ
-                debounce("wake", 5) { checkNetwork(); checkUSB(); checkVolumes(); checkPower() }
+                debounce("wake", 5) { checkNetwork(); checkUSB(); checkVolumes(); checkPower(); checkHotspot() }
             }
         default: break
         }
@@ -112,7 +112,8 @@ func startFSEvents() {
                  "/Library/Security/SecurityAgentPlugins", "/Library/PrivilegedHelperTools", "/Library/StartupItems",
                  "/Library/Extensions", "/Library/Ossec/etc", "/Library/Ossec/active-response/bin", "/private/var/root/.ssh"]
         + homes.flatMap { ["\($0)/Library/LaunchAgents", "\($0)/.ssh"] }
-    let existing = paths.filter(exists)
+    // File lease có thể chưa có (chưa từng bật hotspot): vẫn đăng ký, FSEvents báo khi nó xuất hiện
+    let existing = paths.filter(exists) + [realLeasesPath]
     var ctx = FSEventStreamContext()
     let cb: FSEventStreamCallback = { _, _, n, paths, _, _ in
         let list = unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []
@@ -125,7 +126,9 @@ func startFSEvents() {
     fsStream = s
 }
 
+private let realLeasesPath = leasesPath.hasPrefix("/var/") ? "/private" + leasesPath : leasesPath
 private func onFSEvent(_ p: String) {
+    if p == realLeasesPath { debounce("hotspot") { checkHotspot() }; return }
     if p.contains("/LaunchAgents") || p.contains("/LaunchDaemons") {
         debounce("launch") { checkLaunchItems(); checkDaemonIntegrity() }
     }

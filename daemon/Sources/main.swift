@@ -6,7 +6,7 @@
 //   - Chống cài cắm: LaunchAgent/Daemon, file nhạy cảm (kèm nội dung đổi), Login Items, profile, system extension,
 //     proxy, DNS, Root CA, kext, login hook, extension trình duyệt, user/admin mới, app mới
 //   - Tư thế bảo mật, file của chính MacSentry, Wazuh, agent EDR/MDM/VPN
-//   - Phần cứng & mạng: USB, ổ đĩa ngoài, nguồn điện, đổi mạng, ổ đầy; báo cáo hằng ngày; heartbeat ra ngoài
+//   - Phần cứng & mạng: USB, ổ đĩa ngoài, nguồn điện, đổi mạng, ổ đầy, thiết bị vào hotspot; báo cáo hằng ngày; heartbeat ra ngoài
 //   - Tin của helper Endpoint Security (macsentry-es) qua $STATE/spool
 // Cấu hình: /etc/macsentry.conf (TOKEN, CHAT, HEARTBEAT_URL, ES_EXEC, FIM), chỉ root đọc được.
 //
@@ -30,6 +30,8 @@ if CommandLine.arguments.contains("--check") {
     print("Ứng viên reverse shell: \(tcpSockets(procs, names: isRevShellCandidate).filter { $0.established }.map { "\($0.name)(\($0.pid)) fd\($0.fd) -> \($0.rAddr):\($0.rPort)" })")
     print("USB: \(usbDevices())")
     print("Mạng: \(storeDict("State:/Network/Global/IPv4") ?? [:])")
+    let hs = sharingBridges()
+    print("Hotspot: \(hs.isEmpty ? "tắt" : hs.map { "\($0.name) \($0.members) MAC: \($0.macs.sorted()) ARP: \(arpTable($0.name).map(\.mac))" }.joined(separator: "; ")) | lease: \(parseLeases(readText(leasesPath) ?? "").count) | thiết bị quen: \(parseDevices(readText(devicesPath) ?? "").count)")
     print("Proxy: \(dynStore.flatMap { SCDynamicStoreCopyProxies($0) } as? [String: Any] ?? [:])")
     print("LaunchAgent/Daemon: \(glob(launchDirs).count) | file nhạy cảm: \(glob(sensitivePatterns).count)")
     print("Chữ ký /usr/bin/ssh: \(signer("/usr/bin/ssh")) | MacSentry.app: \(signer(glob(["/Users/*/Applications/MacSentry.app"]).first))")
@@ -103,7 +105,7 @@ for sig in [SIGTERM, SIGINT] {
 // MARK: - Vòng nhịp 2 giây (chỉ cho thứ không có sự kiện, và quét dự phòng)
 //   2–4s  kết nối truy cập từ xa (netstat + utmpx)         4–10s  nghi reverse shell (libproc)
 //   10s   app MacSentry còn chạy, dịch vụ từ xa, app điều khiển từ xa, LaunchAgent/Daemon (dự phòng FSEvents)
-//   30s   cổng mới, file nhạy cảm, Wazuh, agent, ổ đầy     60s  tài khoản, cài cắm, tự bảo vệ, báo cáo, heartbeat,
+//   30s   cổng mới, file nhạy cảm, Wazuh, agent, ổ đầy, hotspot     60s  tài khoản, cài cắm, tự bảo vệ, báo cáo, heartbeat,
 //         USB / ổ đĩa / nguồn / mạng (dự phòng sự kiện)    5 phút  tư thế bảo mật, toàn vẹn LaunchDaemon
 
 var tick = 0
@@ -129,7 +131,7 @@ func onTick() {
     if tick % 5 == 0 {
         checkApp(procs()); checkServices(lastRemote, atStartup: tick == 0); checkRemoteTools(procs()); checkLaunchItems()
     }
-    if tick % 15 == 0 { checkWazuh(procs()); checkListen(procs()); checkFiles(); checkAgents(procs()); checkDisk() }
+    if tick % 15 == 0 { checkWazuh(procs()); checkListen(procs()); checkFiles(); checkAgents(procs()); checkDisk(); checkHotspot() }
     if tick % 30 == 0 {
         resolveTrusted(); checkAccounts(); checkPersistence(); checkSelf(); dailyReport(boot: boot); cleanupState(); heartbeat()
         checkUSB(); checkVolumes(); checkPower(); checkNetwork()

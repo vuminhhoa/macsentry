@@ -33,6 +33,8 @@ changes without running a full EDR stack.
 - **Remote access**: SSH, Screen Sharing/VNC, Remote Desktop, SMB, AFP and Remote Apple Events sessions, with
   a popup for unknown IPs, reverse DNS and whois details, plus TeamViewer, AnyDesk, RustDesk, Chrome Remote
   Desktop and tunnels such as ngrok and cloudflared.
+- **Your hotspot**: an alert when an unknown device joins the Mac's Internet Sharing network, which macOS itself
+  never reports.
 - **Persistence**: LaunchAgents/Daemons (including binaries swapped under an existing plist), Login and
   Background Items, configuration profiles, system extensions, kexts, authorization plugins, login hooks,
   trusted root CAs, browser extensions, cron, `sudoers`, PAM, `authorized_keys`, shell rc files, with diffs of
@@ -146,6 +148,7 @@ every user's command lines), so the Events page needs an administrator account. 
 | `/etc/macsentry.conf` | Daemon settings (root only): `TOKEN`, `CHAT`, `HEARTBEAT_URL`, `ES_EXEC`, `FIM` |
 | `/etc/macsentry.trusted` | Hosts a shell may connect to without a reverse shell alert |
 | `/etc/macsentry.agents` | Extra agents to watch, on top of the built-in catalog |
+| `/etc/macsentry.devices` | Known hotspot devices (MAC address and name): logged instead of alerted |
 | `/etc/macsentry.allow` | Regex allowlist for command alerts from the Endpoint Security helper |
 | `~/Library/Application Support/MacSentry/` | App settings, connection history and trusted IPs (mode 0700) |
 

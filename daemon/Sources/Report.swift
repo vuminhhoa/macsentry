@@ -23,11 +23,13 @@ func dailyReport(boot: Int) {
     }
     let summary = counts.sorted { $0.value > $1.value }.map { "\($0.key)×\($0.value)" }.joined(separator: "  ")
     let conns = lines(readText(sp("remote_conns"))).count
+    let hotspot = lines(readText(sp("hotspot"))).isEmpty ? "tắt" : "BẬT, \(hotspotClients().count) thiết bị" + hotspotClients().prefix(20).map { "\n  " + $0 }.joined()
     info("""
         📊 Báo cáo hằng ngày
         Máy bật từ: \(fmtDate(boot, "dd/MM/yyyy HH:mm"))
         Sự kiện từ báo cáo trước: \(summary.isEmpty ? "không có" : summary)
         Kết nối từ xa đang mở: \(conns)
+        Hotspot: \(hotspot)
         \((readText(sp("posture_now")) ?? "").trimmingCharacters(in: .newlines))
         Firewall: \(readText(sp("firewall"))?.trimmingCharacters(in: .newlines) ?? "?") | Gatekeeper: \(readText(sp("gatekeeper"))?.trimmingCharacters(in: .newlines) ?? "?")
         Endpoint Security: \(esAlive() ? "đang chạy" : "KHÔNG chạy")

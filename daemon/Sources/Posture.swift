@@ -78,7 +78,7 @@ func checkPosture(_ procs: [Proc], tick: Int) {
 /// File của chính MacSentry bị sửa/xoá (nếu không phải bạn vừa cập nhật → có thể bị can thiệp)
 func checkSelf() {
     let files = glob(["/usr/local/libexec/macsentryd", "/usr/local/libexec/macsentry-es", "/Library/LaunchDaemons/io.github.vuminhhoa.macsentry.daemon.plist",
-                      "/Library/LaunchDaemons/io.github.vuminhhoa.macsentry.es.plist", "/etc/macsentry.conf", trustedPath,
+                      "/Library/LaunchDaemons/io.github.vuminhhoa.macsentry.es.plist", "/etc/macsentry.conf", trustedPath, devicesPath,
                       "/Users/*/Applications/MacSentry.app/Contents/MacOS/MacSentry"])
     // Lần đầu: ghi chữ ký hiện tại của các file chạy để lần sau so
     for f in files where !f.hasSuffix(".plist") && !f.hasPrefix("/etc/") {

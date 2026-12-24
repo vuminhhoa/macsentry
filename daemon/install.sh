@@ -106,6 +106,19 @@ ALLOW
   chown root:wheel /etc/macsentry.allow; chmod 644 /etc/macsentry.allow
 fi
 
+# Thiết bị quen của hotspot (Internet Sharing): vào hotspot chỉ ghi log, không báo. Không ghi đè nếu đã có.
+if [ ! -e /etc/macsentry.devices ]; then
+  cat > /etc/macsentry.devices <<'DEVICES'
+# Thiết bị quen của hotspot (Chia sẻ Internet) — mỗi dòng: địa chỉ MAC, dấu cách, tên gợi nhớ.
+# Thiết bị không có ở đây vào hotspot thì MacSentry báo có chuông. MAC lấy trong tin cảnh báo.
+# Sửa: sudo nano /etc/macsentry.devices (có hiệu lực ngay ở lần kiểm tra sau)
+# Điện thoại: đặt "Địa chỉ Wi-Fi riêng tư" của mạng này thành Cố định, nếu không MAC đổi và bị coi là thiết bị lạ.
+# Ví dụ:
+# 0a:1b:2c:3d:4e:5f iPhone test
+DEVICES
+  chown root:wheel /etc/macsentry.devices; chmod 644 /etc/macsentry.devices
+fi
+
 mkdir -p /usr/local/libexec /var/db/macsentry
 # LaunchDaemon chạy file trong /usr/local/libexec bằng root: user nào ghi được /usr/local hay /usr/local/libexec (vd do
 # trình cài khác chown) là đổi tên / thay được macsentryd → chạy mã của mình bằng root ở lần khởi động sau

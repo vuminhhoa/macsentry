@@ -54,6 +54,9 @@ your attention; routine events are sent silently or only logged.
 **Hardware and network**
 - USB devices and external volumes (known ones are silent), power source and battery, network changes, a disk
   close to full
+- The Mac's hotspot (Internet Sharing): turned on or off, and devices joining. Devices not listed in
+  `/etc/macsentry.devices` ring; known devices and devices leaving are only logged. A device leaves the system's
+  tables up to 20 minutes after it is gone, so leave times are approximate.
 
 **Health**
 - A daily morning summary. If it does not arrive, something is wrong with the Mac or the daemon.

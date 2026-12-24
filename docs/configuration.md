@@ -56,6 +56,19 @@ alerts when one of its processes stops, and when one of its configuration files 
 Company Agent | company-agentd,company-helper | /Library/CompanyAgent | /Library/CompanyAgent/etc/*.conf
 ```
 
+## `/etc/macsentry.devices`
+
+Devices you expect on the Mac's own hotspot (Internet Sharing), one per line: MAC address, a space, a name. They are
+logged instead of alerted on. The alert for an unknown device contains the address to copy.
+
+```text
+0a:1b:2c:3d:4e:5f Test iPhone
+```
+
+Phones use a private MAC address per network. Set **Private Wi-Fi Address** to **Fixed** for this network, or the
+address rotates and the phone is reported as unknown again. MAC addresses can be copied, so this list only decides
+what rings; it does not block anyone. To remove someone, change the hotspot password.
+
 ## `/etc/macsentry.allow`
 
 Regular expressions (case insensitive), one per line, for commands that `macsentry-es` should only log instead
@@ -89,6 +102,8 @@ The daemon reads these so it can run unprivileged against test data:
 | `STATE` | `/var/db/macsentry` | State directory (also read by `macsentry-es`) |
 | `PUB_DIR` | `/var/run/macsentry` | State shared with the app |
 | `TRUSTED` | `/etc/macsentry.trusted` | Trusted hosts |
+| `DEVICES` | `/etc/macsentry.devices` | Known hotspot devices |
+| `LEASES` | `/var/db/dhcpd_leases` | DHCP leases of Internet Sharing |
 | `WAZUH_DIR` | `/Library/Ossec` | Wazuh installation |
 | `DRYRUN` | unset | When set, nothing is sent to Telegram |
 | `ALLOW` | `/etc/macsentry.allow` | Allowlist for `macsentry-es` |

@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+### Added
+
+- Hotspot (Internet Sharing) monitoring. macOS says nothing when a device joins the Mac's own Wi-Fi hotspot; the
+  daemon now sends an alert with sound within seconds when an unknown device joins, with its self-reported name,
+  IP and MAC address, whether it has been seen before, and how many devices are connected. Turning the hotspot on
+  or off is reported silently, and the daily report lists the connected devices. Devices that set a static IP and
+  never ask for a DHCP lease are found through the bridge's address table and ARP. Bridges of virtual machines are
+  ignored.
+- `/etc/macsentry.devices`: known hotspot devices by MAC address. They are only logged. Alerts are limited to one
+  per device per hour and ten per hour in total, so a device that keeps changing its MAC address cannot flood
+  Telegram.
+
 ## [1.2.1] - 2026-12-14
 
 ### Security
@@ -126,7 +140,8 @@ First public release.
 - The daemon masks Telegram bot tokens and secret values (`TOKEN=`, `PASSWORD:`...) in everything it writes to
   its world-readable log and sends to Telegram, including process command lines.
 
-[Unreleased]: https://github.com/vuminhhoa/macsentry/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/vuminhhoa/macsentry/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/vuminhhoa/macsentry/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/vuminhhoa/macsentry/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/vuminhhoa/macsentry/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/vuminhhoa/macsentry/compare/v1.0.0...v1.1.0

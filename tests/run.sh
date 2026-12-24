@@ -14,3 +14,6 @@ if grep -rnE 'SecStaticCode|SecCodeCopy|signerBounded\(' daemon/Sources shared |
 fi
 swiftc -Onone -o build/tests/signer daemon/Sources/Signature.swift tests/signer/main.swift
 build/tests/signer
+
+swiftc -Onone -o build/tests/hotspot daemon/Sources/HotspotParse.swift tests/hotspot/main.swift
+build/tests/hotspot

@@ -25,6 +25,7 @@ người tự lo máy Mac của mình (hoặc vài máy) và muốn biết khi c
 - **Truy cập từ xa**: SSH, Screen Sharing/VNC, Remote Desktop, SMB, AFP, Remote Apple Events. IP lạ có popup, kèm
   tên miền và chủ sở hữu IP. Theo dõi cả TeamViewer, AnyDesk, RustDesk, Chrome Remote Desktop và tunnel (ngrok,
   cloudflared...).
+- **Hotspot của máy**: báo khi có thiết bị lạ vào mạng Chia sẻ Internet, điều macOS không hề thông báo.
 - **Chống cài cắm**: LaunchAgent/Daemon (kể cả bị tráo binary), Login/Background Items, configuration profile,
   system extension, kext, authorization plugin, login hook, Root CA, extension trình duyệt, cron, `sudoers`, PAM,
   `authorized_keys`, shell rc. Có kèm nội dung thay đổi và che giá trị bí mật.
@@ -108,6 +109,7 @@ lệnh của mọi user), nên tab Sự kiện cần tài khoản quản trị. 
 | `/etc/macsentry.conf` | Cấu hình daemon (chỉ root đọc): `TOKEN`, `CHAT`, `HEARTBEAT_URL`, `ES_EXEC`, `FIM` |
 | `/etc/macsentry.trusted` | Máy chủ tin cậy: shell kết nối tới đây chỉ ghi log, không báo reverse shell |
 | `/etc/macsentry.agents` | Agent riêng cần giám sát thêm |
+| `/etc/macsentry.devices` | Thiết bị quen của hotspot (MAC và tên): chỉ ghi log, không cảnh báo |
 | `/etc/macsentry.allow` | Danh sách regex cho phép của helper ES |
 
 Mô tả đầy đủ: [docs/configuration.md](docs/configuration.md).

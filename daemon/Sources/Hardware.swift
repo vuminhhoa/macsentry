@@ -68,7 +68,7 @@ func checkPower() {
 // MARK: Mạng, proxy, DNS — đọc từ SCDynamicStore (cấu hình mạng của hệ thống)
 
 let dynStore = SCDynamicStoreCreate(nil, "macsentryd" as CFString, { _, keys, _ in
-    q.asyncAfter(deadline: .now() + 1) { checkNetwork() }   // gộp các thay đổi liên tiếp khi đổi mạng
+    q.asyncAfter(deadline: .now() + 1) { checkNetwork(); checkHotspot() }   // gộp các thay đổi liên tiếp khi đổi mạng
 }, nil)
 
 func storeDict(_ key: String) -> [String: Any]? { dynStore.flatMap { SCDynamicStoreCopyValue($0, key as CFString) as? [String: Any] } }
