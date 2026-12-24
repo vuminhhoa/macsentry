@@ -35,6 +35,8 @@ changes without running a full EDR stack.
   Desktop and tunnels such as ngrok and cloudflared.
 - **Your hotspot**: an alert when an unknown device joins the Mac's Internet Sharing network, which macOS itself
   never reports.
+- **Nearby and plugged in**: new keyboards (BadUSB), USB and Thunderbolt devices, Bluetooth pairing, AirDrop files,
+  AirPlay sessions, first-time connections to open ports and port scans.
 - **Persistence**: LaunchAgents/Daemons (including binaries swapped under an existing plist), Login and
   Background Items, configuration profiles, system extensions, kexts, authorization plugins, login hooks,
   trusted root CAs, browser extensions, cron, `sudoers`, PAM, `authorized_keys`, shell rc files, with diffs of

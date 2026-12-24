@@ -7,6 +7,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- New keyboards ring, on any transport and including virtual ones, to catch devices that pose as a keyboard.
+- New Thunderbolt devices and newly paired Bluetooth devices ring; Bluetooth connections are logged.
+- Another machine connecting to an open port for the first time is reported, with sound if it comes from the
+  Internet. Touching four or more ports within a minute is reported as a port scan.
+- AirPlay connections that last more than ten seconds, files received over AirDrop, and AirDrop being opened to
+  everyone. Changes to the AirPlay Receiver, Handoff and Universal Control settings are reported silently, as is
+  Universal Control or iPhone Mirroring starting.
+
+### Changed
+
+- USB devices are recognized by name, vendor and product ID and serial number instead of the name alone. A device
+  with the name of a known one but other IDs now rings, and a device can no longer hide by calling itself a hub.
+  The first start after updating records the connected devices as a new baseline.
+
+### Fixed
+
+- Alerts with IP details (remote connections, reverse shells) no longer wait behind the slow login items scan, which
+  could delay them by up to a minute.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added
@@ -147,7 +170,8 @@ First public release.
 - The daemon masks Telegram bot tokens and secret values (`TOKEN=`, `PASSWORD:`...) in everything it writes to
   its world-readable log and sends to Telegram, including process command lines.
 
-[Unreleased]: https://github.com/vuminhhoa/macsentry/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/vuminhhoa/macsentry/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/vuminhhoa/macsentry/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/vuminhhoa/macsentry/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/vuminhhoa/macsentry/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/vuminhhoa/macsentry/compare/v1.1.0...v1.2.0

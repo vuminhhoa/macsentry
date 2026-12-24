@@ -171,17 +171,11 @@ func checkHotspot() {
         — Không phải người quen: đổi mật khẩu hotspot (Cài đặt hệ thống → Cài đặt chung → Chia sẻ → Chia sẻ Internet).
         — Là thiết bị của bạn: thêm dòng "\(fresh[0].key) tên" vào \(devicesPath) để lần sau chỉ ghi log.
         """
-    if hotspotBudget() { alert(text) } else {
+    if hotspotBudget.take() { alert(text) } else {
         log(text)
         if throttle("hotspot_flood", 3600) { alert("🚨 Quá nhiều thiết bị lạ vào hotspot trong một giờ, các tin tiếp theo chỉ ghi vào \(logPath)\n(có thể có máy đổi MAC liên tục → nên tắt hotspot hoặc đổi mật khẩu)") }
     }
 }
 
-private var sentTimes: [Date] = []
-private func hotspotBudget() -> Bool {
-    sentTimes = sentTimes.filter { Date().timeIntervalSince($0) < 3600 }
-    guard sentTimes.count < 10 else { return false }
-    sentTimes.append(Date())
-    return true
-}
+private let hotspotBudget = Budget(perHour: 10)
 private func saveOnline() { writeText(sp("hotspot_online"), online.keys.sorted().map { $0 + "\n" }.joined()) }

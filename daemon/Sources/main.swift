@@ -29,6 +29,11 @@ if CommandLine.arguments.contains("--check") {
     print("Đăng nhập từ xa (utmpx): \(remoteLogins())")
     print("Ứng viên reverse shell: \(tcpSockets(procs, names: isRevShellCandidate).filter { $0.established }.map { "\($0.name)(\($0.pid)) fd\($0.fd) -> \($0.rAddr):\($0.rPort)" })")
     print("USB: \(usbDevices())")
+    print("Bàn phím: \(keyboards()) | Thunderbolt: \(thunderboltDevices())")
+    let bt = parseBluetooth(Data(run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"]).utf8))
+    print("Bluetooth: \(bt.map { "\($0.on ? "bật" : "tắt"), \($0.devices.count) thiết bị đã ghép, \($0.devices.filter(\.connected).count) đang kết nối" } ?? "KHÔNG ĐỌC ĐƯỢC")")
+    print("Kết nối vào máy: \(inboundNow(ns, socks).keys.map { "\($0.ip) → \($0.port)" }.sorted())")
+    print("Continuity: \(userHomes().flatMap(continuitySettings))")
     print("Mạng: \(storeDict("State:/Network/Global/IPv4") ?? [:])")
     let hs = sharingBridges()
     print("Hotspot: \(hs.isEmpty ? "tắt" : hs.map { "\($0.name) \($0.members) MAC: \($0.macs.sorted()) ARP: \(arpTable($0.name).map(\.mac))" }.joined(separator: "; ")) | lease: \(parseLeases(readText(leasesPath) ?? "").count) | thiết bị quen: \(parseDevices(readText(devicesPath) ?? "").count)")
@@ -106,7 +111,7 @@ for sig in [SIGTERM, SIGINT] {
 //   2–4s  kết nối truy cập từ xa (netstat + utmpx)         4–10s  nghi reverse shell (libproc)
 //   10s   app MacSentry còn chạy, dịch vụ từ xa, app điều khiển từ xa, LaunchAgent/Daemon (dự phòng FSEvents)
 //   30s   cổng mới, file nhạy cảm, Wazuh, agent, ổ đầy, hotspot     60s  tài khoản, cài cắm, tự bảo vệ, báo cáo, heartbeat,
-//         USB / ổ đĩa / nguồn / mạng (dự phòng sự kiện)    5 phút  tư thế bảo mật, toàn vẹn LaunchDaemon
+//         USB / bàn phím / Thunderbolt / Bluetooth / ổ đĩa / nguồn / mạng, cài đặt Continuity (dự phòng sự kiện)    5 phút  tư thế bảo mật, toàn vẹn LaunchDaemon
 
 var tick = 0
 var esUp = false
@@ -124,7 +129,11 @@ func onTick() {
 
     if tick % 15 == 0 { esUp = esAlive(); manageAuthStream() }
     // Helper ES chạy → nó đã báo tức thì SSH / Screen Sharing / lệnh reverse shell, nên quét dự phòng thưa hơn
-    if tick % (esUp ? 2 : 1) == 0 { lastRemote = remoteView(netstat(), tcpSockets(procs())); checkRemote(lastRemote) }
+    if tick % (esUp ? 2 : 1) == 0 {
+        let ns = netstat()
+        let socks = tcpSockets(procs())
+        lastRemote = remoteView(ns, socks); checkRemote(lastRemote); checkInbound(ns, socks)
+    }
     if tick % 5 == 0 { checkSpool() }
     if tick % (esUp ? 5 : 2) == 0 { checkRevshell(procs()) }
     if tick % 150 == 0 { checkPosture(procs(), tick: tick); checkDaemonIntegrity() }   // trước báo cáo: báo cáo cần số liệu tư thế
@@ -135,6 +144,7 @@ func onTick() {
     if tick % 30 == 0 {
         resolveTrusted(); checkAccounts(); checkPersistence(); checkSelf(); dailyReport(boot: boot); cleanupState(); heartbeat()
         checkUSB(); checkVolumes(); checkPower(); checkNetwork()
+        checkKeyboards(); checkThunderbolt(); checkBluetooth(); checkContinuity(procs())
     }
     tick += 1
 }

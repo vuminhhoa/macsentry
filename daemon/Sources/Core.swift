@@ -41,7 +41,7 @@ var config = Config()
 /// Mọi kiểm tra và trạng thái chạy tuần tự trên hàng đợi này (không cần khoá). Nguồn sự kiện (FSEvents, IOKit,
 /// SCDynamicStore...) chỉ đẩy việc vào đây.
 let q = DispatchQueue(label: "macsentryd", qos: .utility)
-/// Lệnh chậm (sfltool 3–5 giây, whois...) chạy ở đây để không chặn hàng đợi chính
+/// Lệnh chậm (sfltool 3–5 giây...) chạy ở đây để không chặn hàng đợi chính
 let slowQ = DispatchQueue(label: "macsentryd.slow", qos: .background)
 
 let hostName = (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? ProcessInfo.processInfo.hostName
@@ -170,6 +170,19 @@ func throttle(_ key: String, _ seconds: TimeInterval) -> Bool {
     writeText(f, "\(Int(now))\n")
     return true
 }
+/// Trần số tin mỗi giờ cho nguồn mà người ngoài điều khiển được (đổi MAC, đổi IP liên tục): hết lượt → chỉ ghi log
+final class Budget {
+    private let perHour: Int
+    private var times: [Date] = []
+    init(perHour: Int) { self.perHour = perHour }
+    func take() -> Bool {
+        times = times.filter { Date().timeIntervalSince($0) < 3600 }
+        guard times.count < perHour else { return false }
+        times.append(Date())
+        return true
+    }
+}
+
 /// Dọn khoá chống spam cũ (khoá dài nhất 7 ngày) — mỗi ngày một lần
 func cleanupState() {
     guard throttle("cleanup_state", 86400) else { return }
@@ -197,6 +210,7 @@ func statChanged(_ name: String, _ paths: [String]) -> Bool {
     return true
 }
 
+func sha(_ s: String) -> String { String(SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined().prefix(16)) }
 func sha16(_ path: String) -> String? {
     guard let d = readFile(path) else { return nil }
     return SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined().prefix(16).description

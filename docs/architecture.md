@@ -16,7 +16,7 @@ Changes are reported from system events, and periodic scans are only a fallback:
 | Source | Used for |
 |---|---|
 | FSEvents | LaunchAgents/Daemons, `/etc`, `~/.ssh`, persistence folders, MacSentry's own files, Wazuh, hotspot DHCP leases |
-| IOKit | USB devices, power source, sleep and wake |
+| IOKit | USB, keyboards, Thunderbolt, Bluetooth (trigger), power source, sleep and wake |
 | DiskArbitration | External volumes |
 | SCDynamicStore | Network changes, proxy, DNS, hotspot turned on or off |
 | Spool (`/var/db/macsentry/spool`) | Messages from `macsentry-es` |
@@ -77,6 +77,8 @@ daemon/
     Detail.swift              process details, whois, trusted hosts
     Signature.swift           code signatures (the only Security framework path; safe for user-controlled paths)
     Network.swift             TCP sockets via libproc, netstat, utmpx
+    Contact.swift             keyboards, Thunderbolt, Bluetooth, inbound connections, AirPlay, AirDrop, Continuity
+                              (ContactParse.swift: pure parsers, tested)
     Hotspot.swift             devices on Internet Sharing (HotspotParse.swift: pure parsers, tested)
     Remote, System, Persistence, Posture, Wazuh, Agents, Hardware, Auth, Report
   install.sh, uninstall.sh

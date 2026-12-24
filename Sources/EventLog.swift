@@ -19,7 +19,7 @@ struct LogEvent: Identifiable, Hashable {
 
     /// Phân loại theo ký hiệu đầu dòng mà daemon dùng
     private static let alertMarks: Set<Unicode.Scalar> = ["🚨", "⚠", "☠", "⛔", "🔴", "🌙", "🔐", "❌", "🧬", "🛡", "📷", "🎙"]
-    private static let noticeMarks: Set<Unicode.Scalar> = ["🔑", "⚡", "🆕", "🧷", "🧩", "🧭", "📝", "🏷", "🐺"]
+    private static let noticeMarks: Set<Unicode.Scalar> = ["🔑", "⚡", "🆕", "🧷", "🧩", "🧭", "📝", "🏷", "🐺", "📥"]
 
     init?(offset: UInt64, line: String) {
         guard !line.isEmpty else { return nil }

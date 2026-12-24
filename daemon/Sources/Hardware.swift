@@ -9,45 +9,48 @@ import SystemConfiguration
 // Mỗi nhóm có một hàm "đọc trạng thái → so với lần trước"; hàm được gọi ngay khi có sự kiện (IOKit, DiskArbitration,
 // SCDynamicStore — xem Events.swift) và quét dự phòng thưa.
 
-/// Tên các thiết bị USB đang cắm (bỏ hub / bộ điều khiển gốc)
+/// Các thiết bị USB đang cắm: "tên [vid:pid serial]" (bỏ hub / bộ điều khiển gốc).
+/// Hub: xét cả lớp thiết bị (bDeviceClass 9), không chỉ tên — thiết bị khác tự đặt tên "USB2.0 Hub" không trốn được.
 func usbDevices() -> [String] {
-    var it: io_iterator_t = 0
-    guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOUSBHostDevice"), &it) == KERN_SUCCESS else { return [] }
-    defer { IOObjectRelease(it) }
-    let skip = try! NSRegularExpression(pattern: #"^(Root|AppleT[0-9]+USBXHCI|USB[0-9.]* (Gen[0-9]+ )?Hub)$"#)
+    let hub = try! NSRegularExpression(pattern: #"^(Root|AppleT[0-9]+USBXHCI|USB[0-9.]* (Gen[0-9]+ )?Hub)$"#)
     var out: [String] = []
-    while case let s = IOIteratorNext(it), s != 0 {
-        defer { IOObjectRelease(s) }
+    ioServices("IOUSBHostDevice") { s in
         var buf = [CChar](repeating: 0, count: 128)
-        guard IORegistryEntryGetName(s, &buf) == KERN_SUCCESS else { continue }
-        let n = String(cString: buf)
-        if skip.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)) == nil { out.append(n) }
+        guard IORegistryEntryGetName(s, &buf) == KERN_SUCCESS else { return }
+        let n = String(cString: buf), cls = ioProp(s, "bDeviceClass") as? Int ?? 9
+        if cls == 9, hub.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)) != nil { return }
+        out.append(deviceID(name: n, vendor: ioProp(s, "idVendor") as? Int, product: ioProp(s, "idProduct") as? Int,
+                            serial: ioProp(s, "USB Serial Number") as? String))
     }
     return out
 }
 
-/// Danh sách "đã từng thấy" + so trạng thái: thiết bị quen → tin im lặng, lần đầu thấy → cảnh báo
-private func knownDiff(_ name: String, _ known: String, _ cur: [String], gone: (String) -> String, back: (String) -> String, new: (String) -> String) {
+/// Danh sách "đã từng thấy" + so trạng thái: thiết bị quen → `back`, lần đầu thấy → `new` (kèm danh sách quen trước đó)
+func knownDiff(_ name: String, _ known: String, _ cur: [String], gone: (String) -> Void, back: (String) -> Void, new: (String, [String]) -> Void) {
     if !exists(sp(known)) { writeText(sp(known), cur.map { $0 + "\n" }.joined()) }
     let d = diffState(name, cur)
-    for n in d.removed { info(gone(n)) }
+    for n in d.removed { gone(n) }
     var k = Set(lines(readText(sp(known))))
     for n in d.added {
-        if k.contains(n) { info(back(n)) } else { k.insert(n); alert(new(n)) }
+        if k.contains(n) { back(n) } else { new(n, k.sorted()); k.insert(n) }
     }
     if !d.added.isEmpty { writeText(sp(known), k.sorted().map { $0 + "\n" }.joined()) }
 }
 
+// Trạng thái ở file mới (usb_ids*): bản trước chỉ lưu tên, nên lần chạy đầu của bản này lấy mốc lại
 func checkUSB() {
-    knownDiff("usb", "usb_known", usbDevices(), gone: { "🔌 Đã rút thiết bị USB: \($0)" },
-              back: { "🔌 Cắm lại thiết bị USB quen: \($0)" }, new: { "🔌 Vừa cắm thiết bị USB MỚI (chưa từng thấy): \($0)" })
+    knownDiff("usb_ids", "usb_ids_known", usbDevices(), gone: { info("🔌 Đã rút thiết bị USB: \($0)") },
+              back: { info("🔌 Cắm lại thiết bị USB quen: \($0)") }) { id, known in
+        let twin = sameNameOther(id, in: known).map { "\n⚠️ TRÙNG TÊN nhưng khác mã/serial với thiết bị quen: \($0)\n(một chiếc khác cùng loại, hoặc thiết bị giả mạo)" } ?? ""
+        alert("🆕 Vừa cắm thiết bị USB MỚI (chưa từng thấy): \(id)\(twin)")
+    }
 }
 
 func checkVolumes() {
     let vols = ((try? FileManager.default.contentsOfDirectory(atPath: "/Volumes")) ?? [])
         .filter { !["Macintosh HD", "Recovery", "Preboot", "VM", "Data"].contains($0) && !$0.hasPrefix(".") }
-    knownDiff("volumes", "volumes_known", vols, gone: { "💾 Đã tháo ổ đĩa: \($0)" },
-              back: { "💾 Gắn lại ổ đĩa quen: \($0)" }, new: { "💾 Vừa gắn ổ đĩa MỚI (chưa từng thấy): \($0)" })
+    knownDiff("volumes", "volumes_known", vols, gone: { info("💾 Đã tháo ổ đĩa: \($0)") },
+              back: { info("💾 Gắn lại ổ đĩa quen: \($0)") }) { v, _ in alert("💾 Vừa gắn ổ đĩa MỚI (chưa từng thấy): \(v)") }
 }
 
 /// Nguồn điện / pin (máy không có pin như Mac mini: không có nguồn pin → bỏ qua)

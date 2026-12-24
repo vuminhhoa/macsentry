@@ -26,6 +26,8 @@ người tự lo máy Mac của mình (hoặc vài máy) và muốn biết khi c
   tên miền và chủ sở hữu IP. Theo dõi cả TeamViewer, AnyDesk, RustDesk, Chrome Remote Desktop và tunnel (ngrok,
   cloudflared...).
 - **Hotspot của máy**: báo khi có thiết bị lạ vào mạng Chia sẻ Internet, điều macOS không hề thông báo.
+- **Ở gần và cắm vào máy**: bàn phím lạ (BadUSB), USB, Thunderbolt, ghép đôi Bluetooth, file AirDrop, phiên AirPlay,
+  máy lần đầu kết nối vào cổng đang mở, dò cổng.
 - **Chống cài cắm**: LaunchAgent/Daemon (kể cả bị tráo binary), Login/Background Items, configuration profile,
   system extension, kext, authorization plugin, login hook, Root CA, extension trình duyệt, cron, `sudoers`, PAM,
   `authorized_keys`, shell rc. Có kèm nội dung thay đổi và che giá trị bí mật.

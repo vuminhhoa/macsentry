@@ -52,7 +52,19 @@ your attention; routine events are sent silently or only logged.
   a process stopping, or a configuration file changing (with a masked diff)
 
 **Hardware and network**
-- USB devices and external volumes (known ones are silent), power source and battery, network changes, a disk
+- USB devices, identified by name, vendor and product ID and serial number, so a different device that copies a known
+  name still rings and is marked as such; external volumes (known ones are silent)
+- New keyboards on any transport, including virtual ones: a fake keyboard (BadUSB) shows up here even when it claims
+  to be a mouse or a drive. A device that copies the IDs of a known keyboard exactly cannot be told apart.
+- New Thunderbolt devices, and Bluetooth devices being paired. Connections of paired Bluetooth devices are only
+  logged. Bluetooth is checked every minute, so a short connection can be missed.
+- Another machine connecting to any open TCP port for the first time (rings when the address is on the Internet), a
+  machine touching four or more ports within a minute, and AirPlay connections that last over ten seconds.
+  Connections to closed ports and UDP are not visible, and very short connections can be missed.
+- Files received over AirDrop, AirDrop opened to everyone, and changes to the AirDrop, AirPlay Receiver, Handoff and
+  Universal Control settings. macOS offers no public event for Handoff, Universal Control or iPhone Mirroring
+  sessions; MacSentry reports when the Universal Control or iPhone Mirroring app starts.
+- Power source and battery, network changes, a disk
   close to full
 - The Mac's hotspot (Internet Sharing): turned on or off, and devices joining. Devices not listed in
   `/etc/macsentry.devices` ring; known devices and devices leaving are only logged. A device leaves the system's

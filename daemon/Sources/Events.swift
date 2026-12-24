@@ -19,31 +19,36 @@ func debounce(_ key: String, _ delay: Double = 1, _ work: @escaping () -> Void) 
 }
 
 private var ioPort: IONotificationPortRef?
-private var usbIters: [io_iterator_t] = []
+private var ioIters: [io_iterator_t] = []
 private var rootPort: io_connect_t = 0
 private var sleptAt: Date?
 private var daSession: DASession?
 private var fsStream: FSEventStreamRef?
 private var spoolSource: DispatchSourceFileSystemObject?
 
+/// Phải rút hết iterator để nhận thông báo lần sau
+private func drain(_ it: io_iterator_t) { while case let s = IOIteratorNext(it), s != 0 { IOObjectRelease(s) } }
+private func watchClass(_ port: IONotificationPortRef, _ cls: String, _ cb: @escaping IOServiceMatchingCallback) {
+    for type in [kIOFirstMatchNotification, kIOTerminatedNotification] {
+        var it: io_iterator_t = 0
+        if IOServiceAddMatchingNotification(port, type, IOServiceMatching(cls), cb, nil, &it) == KERN_SUCCESS {
+            drain(it)
+            ioIters.append(it)
+        }
+    }
+}
+
 func startEventSources() {
     let rl = CFRunLoopGetMain()
 
-    // USB cắm / rút (IOKit)
+    // Thiết bị cắm / rút, kết nối / ngắt (IOKit)
     ioPort = IONotificationPortCreate(kIOMainPortDefault)
     if let ioPort {
         CFRunLoopAddSource(rl, IONotificationPortGetRunLoopSource(ioPort).takeUnretainedValue(), .defaultMode)
-        for type in [kIOFirstMatchNotification, kIOTerminatedNotification] {
-            var it: io_iterator_t = 0
-            let cb: IOServiceMatchingCallback = { _, it in
-                while case let s = IOIteratorNext(it), s != 0 { IOObjectRelease(s) }   // phải rút hết để nhận lần sau
-                debounce("usb") { checkUSB() }
-            }
-            if IOServiceAddMatchingNotification(ioPort, type, IOServiceMatching("IOUSBHostDevice"), cb, nil, &it) == KERN_SUCCESS {
-                while case let s = IOIteratorNext(it), s != 0 { IOObjectRelease(s) }
-                usbIters.append(it)
-            }
-        }
+        watchClass(ioPort, "IOUSBHostDevice") { _, it in drain(it); debounce("usb") { checkUSB() } }
+        watchClass(ioPort, "IOHIDDevice") { _, it in drain(it); debounce("hid") { checkKeyboards() } }
+        watchClass(ioPort, "IOThunderboltSwitch") { _, it in drain(it); debounce("tb") { checkThunderbolt() } }
+        watchClass(ioPort, "IOBluetoothDevice") { _, it in drain(it); debounce("bt", 3) { checkBluetooth() } }
     }
 
     // Nguồn điện / pin
@@ -68,7 +73,7 @@ func startEventSources() {
                 sleptAt = nil
                 info("☀️ Máy thức dậy\nLúc: \(nowStr())\(slept)")
                 // Thức dậy: mạng / USB / nguồn có thể đã đổi trong lúc ngủ
-                debounce("wake", 5) { checkNetwork(); checkUSB(); checkVolumes(); checkPower(); checkHotspot() }
+                debounce("wake", 5) { checkNetwork(); checkUSB(); checkVolumes(); checkPower(); checkHotspot(); checkKeyboards(); checkThunderbolt(); checkBluetooth() }
             }
         default: break
         }
@@ -111,7 +116,7 @@ func startFSEvents() {
     let paths = ["/Library/LaunchAgents", "/Library/LaunchDaemons", "/private/etc", "/usr/local/libexec",
                  "/Library/Security/SecurityAgentPlugins", "/Library/PrivilegedHelperTools", "/Library/StartupItems",
                  "/Library/Extensions", "/Library/Ossec/etc", "/Library/Ossec/active-response/bin", "/private/var/root/.ssh"]
-        + homes.flatMap { ["\($0)/Library/LaunchAgents", "\($0)/.ssh"] }
+        + homes.flatMap { ["\($0)/Library/LaunchAgents", "\($0)/.ssh", "\($0)/Downloads"] }
     // File lease có thể chưa có (chưa từng bật hotspot): vẫn đăng ký, FSEvents báo khi nó xuất hiện
     let existing = paths.filter(exists) + [realLeasesPath]
     var ctx = FSEventStreamContext()
@@ -129,6 +134,8 @@ func startFSEvents() {
 private let realLeasesPath = leasesPath.hasPrefix("/var/") ? "/private" + leasesPath : leasesPath
 private func onFSEvent(_ p: String) {
     if p == realLeasesPath { debounce("hotspot") { checkHotspot() }; return }
+    // AirDrop: chờ 2 giây cho macOS đặt tên cuối và gắn xong thuộc tính
+    if p.contains("/Downloads/") { if isDownload(p) { q.asyncAfter(deadline: .now() + 2) { checkAirDrop(p) } }; return }
     if p.contains("/LaunchAgents") || p.contains("/LaunchDaemons") {
         debounce("launch") { checkLaunchItems(); checkDaemonIntegrity() }
     }

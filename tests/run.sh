@@ -17,3 +17,6 @@ build/tests/signer
 
 swiftc -Onone -o build/tests/hotspot daemon/Sources/HotspotParse.swift tests/hotspot/main.swift
 build/tests/hotspot
+
+swiftc -Onone -o build/tests/contact daemon/Sources/HotspotParse.swift daemon/Sources/ContactParse.swift tests/contact/main.swift
+build/tests/contact

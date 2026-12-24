@@ -18,7 +18,7 @@ func procDetail(_ pid: Int32) -> String {
         """
 }
 
-/// Tên miền (reverse DNS) và chủ sở hữu IP (whois) — có thể mất vài giây → chỉ gọi trên slowQ
+/// Tên miền (reverse DNS) và chủ sở hữu IP (whois) — có thể mất vài giây → chỉ gọi trên ipQ
 func ipInfo(_ ip: String) -> String {
     let priv = ["10.", "192.168.", "fe80:", "fd"] + (16...31).map { "172.\($0)." } + (64...127).map { "100.\($0)." }
     if priv.contains(where: ip.hasPrefix) { return "IP mạng nội bộ / Tailscale" }
@@ -42,9 +42,11 @@ func ipInfo(_ ip: String) -> String {
     return "Tên miền: \(name) | Chủ IP: \(org.isEmpty ? "không rõ" : org)\(country.isEmpty ? "" : ", \(country)")"
 }
 
-/// Gửi cảnh báo kèm thông tin IP (tra whois trên slowQ, không chặn hàng đợi chính)
+/// Hàng đợi riêng cho cảnh báo kèm IP: dùng chung slowQ thì cảnh báo (SSH, reverse shell...) phải chờ sfltool, tới 60 giây
+private let ipQ = DispatchQueue(label: "macsentryd.ip", qos: .utility)
+/// Gửi cảnh báo kèm thông tin IP (tra whois ngoài hàng đợi chính)
 func alertWithIP(_ msg: String, _ ip: String, tail: String = "") {
-    slowQ.async {
+    ipQ.async {
         let i = ipInfo(ip)
         q.async { alert("\(msg)\n\(i)\(tail)") }
     }
