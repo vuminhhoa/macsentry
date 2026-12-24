@@ -144,15 +144,15 @@ struct EventsPage: View {
                 // Cuộn tới dòng cuối → đọc thêm phần log cũ hơn (bảng chỉ dựng các dòng đang hiển thị)
                 .onAppear { if e.id == lastID && log.hasOlder { log.loadOlder() } }
             }
-            .width(min: 70, ideal: 155, max: 200)
+            .width(min: 130, ideal: 155, max: 200)
             .customizationID("time")
-            // Cột cuối: không đặt độ rộng → tự lấp phần còn lại; không cho kéo mép phải / ẩn
+            // Cột cuối: tự lấp phần còn lại. Không đặt customizationID để độ rộng của nó KHÔNG được lưu: lần đầu chuyển sang
+            // trang này, bảng được dàn khi chưa có bề rộng, cột bị co còn 10 điểm rồi lưu lại, mở lần nào cũng hỏng
             TableColumn(L("Nội dung")) { e in
                 Text(e.text).lineLimit(1).help(e.text)
                     .fontWeight(e.level == .alert ? .medium : .regular)
             }
-            .customizationID("text")
-            .disabledCustomizationBehavior([.resize, .visibility])
+            .width(min: 200)
         }
         .tableStyle(.bordered(alternatesRowBackgrounds: true))
         .contextMenu(forSelectionType: UInt64.self) { ids in

@@ -21,6 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   per device per hour and ten per hour in total, so a device that keeps changing its MAC address cannot flood
   Telegram.
 
+### Fixed
+
+- The Message column of the Events page no longer collapses to a few pixels. The first time the page opened, the
+  table was laid out before it had a width, and the collapsed width was then saved and restored on every launch.
+  The last column of each table now always fills the remaining space and its width is no longer saved; widths saved
+  by earlier versions are ignored. The Time column can no longer become too narrow for a date.
+
 ## [1.2.1] - 2026-12-14
 
 ### Security

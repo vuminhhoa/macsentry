@@ -73,13 +73,11 @@ struct ActivePage: View {
                     TableColumn(L("Bắt đầu"), value: \.firstSeen) { DateText(date: $0.firstSeen) }
                         .width(min: 70, ideal: 145)
                         .customizationID("start")
-                    // Cột cuối: tự lấp phần còn lại, không kéo mép phải / ẩn
+                    // Cột cuối: tự lấp phần còn lại; không lưu độ rộng (không có customizationID), xem EventsPage
                     TableColumn(L("Thời lượng")) { c in
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(durationString(c.firstSeen, ctx.date)).monospacedDigit() }
                     }
                     .width(min: 70)
-                    .customizationID("duration")
-                    .disabledCustomizationBehavior([.resize, .visibility])
                 }
                 .tableStyle(.bordered(alternatesRowBackgrounds: true))
                 .contextMenu(forSelectionType: String.self) { ids in
@@ -150,14 +148,12 @@ struct HistoryPage: View {
                     }
                     .width(min: 70, ideal: 145)
                     .customizationID("end")
-                    // Cột cuối: tự lấp phần còn lại, không kéo mép phải / ẩn
+                    // Cột cuối: tự lấp phần còn lại; không lưu độ rộng (không có customizationID), xem EventsPage
                     TableColumn(L("Thời lượng"), value: \.duration) { e in
                         if let end = e.end { Text(durationString(e.start, end)).monospacedDigit() }
                         else { TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(durationString(e.start, ctx.date)).monospacedDigit() } }
                     }
                     .width(min: 70)
-                    .customizationID("duration")
-                    .disabledCustomizationBehavior([.resize, .visibility])
                 }
                 .tableStyle(.bordered(alternatesRowBackgrounds: true))
                 .contextMenu(forSelectionType: UUID.self) { ids in
